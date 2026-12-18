@@ -2,36 +2,51 @@
 """Who, Me? Nothing Happened Here.
 
 A pristine golden retriever sits bolt upright on the only intact strip
-of an exploded teal sofa, smug side-glance, spring halo, fluff crater,
-tassel hooked on its hind paw. It touched nothing.
+of an exploded teal sofa, smug side-glance, spring halo, dog-shaped
+fluff crater, tassel hooked on its hind paw, feather on its tail.
+It touched nothing.
 
-Stdlib-only: decodes the embedded picture and writes one 1024x1024 PNG
-to $MAKEFUN_OUTPUT_DIR/entry.png (default /output/entry.png),
-byte-identical on every run.
+Stdlib-only: reads the bundled picture.png beside this file, validates
+it, and writes it as one 1024x1024 PNG to $MAKEFUN_OUTPUT_DIR/entry.png
+(default /output/entry.png), byte-identical on every run.
 """
-import base64
 import os
 import struct
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from picture import PICTURE_PNG_BASE64
+HERE = Path(__file__).resolve().parent
+PICTURE = HERE / "picture.png"
+MAX_BYTES = 1_048_576
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def check_picture(png: bytes) -> None:
-    assert png[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+    """Fail loudly unless png is a whole 1024x1024 PNG within the cap."""
+    assert png[:8] == PNG_SIGNATURE, "not a PNG"
     width, height = struct.unpack(">II", png[16:24])
     assert (width, height) == (1024, 1024), (width, height)
-    assert len(png) <= 1_048_576, len(png)
+    assert len(png) <= MAX_BYTES, len(png)
+
+
+def load_picture() -> bytes:
+    png = PICTURE.read_bytes()
+    check_picture(png)
+    return png
+
+
+def output_path() -> Path:
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir / "entry.png"
 
 
 def main() -> None:
-    png = base64.b64decode(PICTURE_PNG_BASE64)
-    check_picture(png)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.png").write_bytes(png)
+    # Deterministic by construction: the same validated bytes every run,
+    # no clock, no randomness, no network, no third-party imports.
+    png = load_picture()
+    target = output_path()
+    target.write_bytes(png)
+    assert target.read_bytes() == png, "write did not round-trip"
 
 
 if __name__ == "__main__":

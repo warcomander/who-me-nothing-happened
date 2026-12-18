@@ -7,14 +7,21 @@
 Who, Me? Nothing Happened Here — a pristine golden retriever sits bolt
 upright on the only intact strip of an exploded teal sofa, smug
 side-glance, spring halo, dog-shaped fluff crater, tassel hooked on its
-hind paw. It touched nothing. Stdlib-only Python, deterministic
-1024x1024 PNG.
+hind paw, feather on its tail. It touched nothing.
+
+The picture is `picture.png` (1024x1024). `main.py` is stdlib-only
+Python: it validates the bundled picture (PNG signature, exact
+1024x1024 dimensions, at most 1 MiB) and writes it byte-identically to
+the output directory on every run. No clock, no randomness, no
+network, no third-party imports.
 
 ## Run it
 
 ```sh
 MAKEFUN_OUTPUT_DIR=/output python3 main.py
 ```
+
+That writes `/output/entry.png`.
 
 ---
 
